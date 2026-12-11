@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ClothingCategory {
+  TOP
+  BOTTOM
+  DRESS
+  OUTERWEAR
+  FOOTWEAR
+  ACCESSORY
+}
+
+enum Season {
+  SPRING
+  SUMMER
+  AUTUMN
+  WINTER
+}
+
+enum ProcessingStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum OutfitSource {
+  MANUAL
+  AI
+}
+
+enum JobStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  image     String?
+  googleId  String?  @unique
+  createdAt DateTime @default(now())
+
+  photos  UserPhoto[]
+  clothes ClothingItem[]
+  outfits Outfit[]
+  jobs    TryOnJob[]
+}
+
+model UserPhoto {
+  id        String   @id @default(cuid())
+  userId    String
+  key       String
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobs TryOnJob[]
+
+  @@index([userId])
+}
+
+model ClothingItem {
+  id          String            @id @default(cuid())
+  userId      String
+  originalKey String
+  cutoutKey   String?
+  category    ClothingCategory?
+  colors      String[]
+  pattern     String?
+  seasons     Season[]
+  tags        String[]
+  status      ProcessingStatus  @default(PENDING)
+  timesWorn   Int               @default(0)
+  lastWornAt  DateTime?
+  createdAt   DateTime          @default(now())
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfitItems OutfitItem[]
+
+  @@index([userId, category])
+  @@index([userId, createdAt])
+}
+
+model Outfit {
+  id        String       @id @default(cuid())
+  userId    String
+  name      String?
+  occasion  String?
+  source    OutfitSource @default(MANUAL)
+  createdAt DateTime     @default(now())
+
+  user  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items OutfitItem[]
+  jobs  TryOnJob[]
+
+  @@index([userId, createdAt])
+}
+
+model OutfitItem {
+  id             String @id @default(cuid())
+  outfitId       String
+  clothingItemId String
+  layout         Json?
+
+  outfit       Outfit       @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+  clothingItem ClothingItem @relation(fields: [clothingItemId], references: [id], onDelete: Cascade)
+
+  @@unique([outfitId, clothingItemId])
+}
+
+model TryOnJob {
+  id        String    @id @default(cuid())
+  userId    String
+  outfitId  String
+  photoId   String
+  status    JobStatus @default(QUEUED)
+  inputHash String
+  resultKey String?
+  error     String?
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfit Outfit    @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+  photo  UserPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([inputHash])
+}
