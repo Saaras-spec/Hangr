@@ -45,7 +45,13 @@ flowchart LR
    cp .env.example .env
    ```
 
-   Update `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `JWT_SECRET` in `.env` (see [Creating Google OAuth Credentials](#creating-google-oauth-credentials)).
+   Also create `apps/web/.env.local` so Next.js loads `NEXT_PUBLIC_API_URL`:
+
+   ```env
+   NEXT_PUBLIC_API_URL=http://127.0.0.1:4000
+   ```
+
+   Update `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `JWT_SECRET`, and the Supabase Storage keys in `.env` (see [Creating Google OAuth Credentials](#creating-google-oauth-credentials)).
 
 3. **Start local infrastructure**
 
