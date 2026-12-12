@@ -26,8 +26,9 @@ async function bootstrap(): Promise<void> {
   });
 
   const port = configService.get('PORT', { infer: true });
+  const apiUrl = configService.get('API_URL', { infer: true });
   await app.listen(port);
-  logger.log(`Hangr API listening on http://localhost:${port}/api/v1`);
+  logger.log(`Hangr API listening on ${apiUrl}/api/v1`);
 }
 
 void bootstrap();
