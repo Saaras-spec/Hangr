@@ -25,7 +25,10 @@ export const EnvSchema = z.object({
 
   WEB_URL: z.string().url('WEB_URL must be a valid URL'),
   API_URL: z.string().url('API_URL must be a valid URL'),
-  COOKIE_DOMAIN: z.string().min(1, 'COOKIE_DOMAIN is required'),
+  COOKIE_DOMAIN: z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+    z.string().min(1).optional(),
+  ),
 });
 
 export type EnvConfig = z.infer<typeof EnvSchema>;

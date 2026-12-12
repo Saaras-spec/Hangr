@@ -50,4 +50,18 @@ describe('validateEnv', () => {
       }),
     ).toThrow(/WEB_URL/);
   });
+
+  it('accepts missing COOKIE_DOMAIN', () => {
+    const { COOKIE_DOMAIN: _removed, ...withoutCookieDomain } = validEnv;
+    const parsed = validateEnv(withoutCookieDomain);
+    expect(parsed.COOKIE_DOMAIN).toBeUndefined();
+  });
+
+  it('accepts empty string COOKIE_DOMAIN and treats it as undefined', () => {
+    const parsed = validateEnv({
+      ...validEnv,
+      COOKIE_DOMAIN: '',
+    });
+    expect(parsed.COOKIE_DOMAIN).toBeUndefined();
+  });
 });
