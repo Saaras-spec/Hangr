@@ -2,7 +2,7 @@
 
 Hangr is an AI wardrobe and outfit application. Users can upload photos of their clothes once, organize their digital wardrobe, and (in later phases) build outfits, receive AI recommendations, and preview outfits via virtual try-on.
 
-Phase 1 establishes the core foundation: monorepo, PostgreSQL + Prisma database, Google OAuth + JWT cookie authentication, S3-compatible presigned image uploads (MinIO locally / R2 or S3 in production), a minimal Next.js wardrobe UI, and GitHub Actions CI.
+Phase 1 establishes the core foundation: monorepo, PostgreSQL + Prisma database, Google OAuth + JWT cookie authentication, S3-compatible presigned image uploads (Supabase Storage, Cloudflare R2, or AWS S3), a minimal Next.js wardrobe UI, and GitHub Actions CI.
 
 ## Architecture
 
@@ -12,7 +12,7 @@ flowchart LR
   API["NestJS API (apps/api :4000)"]
   DB["PostgreSQL 16 + pgvector"]
   Redis["Redis 7"]
-  S3["MinIO / S3 / R2 (Private Bucket)"]
+  S3["S3-Compatible Storage (Private Bucket)"]
   Google["Google OAuth 2.0"]
 
   Web -->|"API calls (httpOnly JWT cookie)"| API
@@ -51,40 +51,45 @@ flowchart LR
    NEXT_PUBLIC_API_URL=http://127.0.0.1:4000
    ```
 
-   Update `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `JWT_SECRET`, and the Supabase Storage keys in `.env` (see [Creating Google OAuth Credentials](#creating-google-oauth-credentials)).
+   Update `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `JWT_SECRET`, and your S3-compatible storage credentials in `.env`.
 
-3. **Start local infrastructure**
+3. **Configure Object Storage (Supabase Storage or any S3-compatible provider)**
+
+   Hangr works with any S3-compatible object storage provider (Supabase Storage, Cloudflare R2, AWS S3). **Supabase Storage** is a convenient free option for development:
+   1. Create a project in [Supabase](https://supabase.com/).
+   2. Under **Storage**, create a **private** bucket named `hangr-media` (public access disabled).
+   3. Under **Project Settings > Storage > S3 Access Keys**, generate an S3 access key ID and secret access key.
+   4. Set `S3_ENDPOINT=https://<project-ref>.storage.supabase.co/storage/v1/s3`, `S3_REGION=<region>`, `S3_BUCKET=hangr-media`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, and `S3_FORCE_PATH_STYLE=true` in `.env`.
+
+4. **Start local infrastructure**
 
    ```bash
    docker compose up -d
    ```
 
-   This starts:
-   - PostgreSQL 16 (`pgvector/pgvector:pg16`) on port `5432`
-   - Redis 7 on port `6379`
-   - MinIO on ports `9000` (API) and `9001` (console), plus `minio-init` which creates the private `hangr-media` bucket
+   This starts PostgreSQL 16 (`pgvector/pgvector:pg16`) on port `5432` and Redis 7 on port `6379`.
 
-4. **Install dependencies**
+5. **Install dependencies**
 
    ```bash
    pnpm install
    ```
 
-5. **Run database migrations and seed**
+6. **Run database migrations and seed**
 
    ```bash
    pnpm db:migrate
    pnpm db:seed
    ```
 
-6. **Start development servers**
+7. **Start development servers**
 
    ```bash
    pnpm dev
    ```
 
-   - Web: http://localhost:3000
-   - API: http://localhost:4000/api/v1 (Health check: `GET /api/v1/health`)
+   - Web: http://127.0.0.1:3000
+   - API: http://127.0.0.1:4000/api/v1 (Health check: `GET /api/v1/health`)
 
 ## Creating Google OAuth Credentials
 
@@ -93,10 +98,10 @@ flowchart LR
 3. Configure the **OAuth consent screen** (External, add your test user emails if in testing mode).
 4. Click **Create Credentials > OAuth client ID** and choose **Web application**.
 5. Add **Authorized JavaScript origins**:
-   - `http://localhost:3000`
-   - `http://localhost:4000`
+   - `http://127.0.0.1:3000`
+   - `http://127.0.0.1:4000`
 6. Add **Authorized redirect URIs**:
-   - `http://localhost:4000/api/v1/auth/google/callback`
+   - `http://127.0.0.1:4000/api/v1/auth/google/callback`
 7. Copy the **Client ID** and **Client Secret** into `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 
 ## Folder Structure
@@ -111,7 +116,7 @@ hangr/
 │   └── shared/              # Shared Zod schemas, DTO types, and constants
 ├── .github/workflows/
 │   └── ci.yml               # Lint, typecheck, test, and build CI
-├── docker-compose.yml       # Postgres, Redis, MinIO + bucket init
+├── docker-compose.yml       # Postgres and Redis
 ├── .env.example             # Environment variable template
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json

@@ -44,6 +44,8 @@ export class S3Service {
       region,
       ...(endpoint ? { endpoint } : {}),
       forcePathStyle,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
       credentials: {
         accessKeyId,
         secretAccessKey,

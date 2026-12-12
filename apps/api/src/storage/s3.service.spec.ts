@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EnvConfig } from '../config/env.schema';
 import { S3Service } from './s3.service';
 
-const mockGetSignedUrl = vi.fn().mockResolvedValue('https://minio.local/presigned-url');
+const mockGetSignedUrl = vi.fn().mockResolvedValue('https://storage.example.com/presigned-url');
 
 vi.mock('@aws-sdk/s3-request-presigner', () => ({
   getSignedUrl: (...args: unknown[]) => mockGetSignedUrl(...args),
@@ -17,11 +17,11 @@ describe('S3Service', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     const envMap: Record<string, unknown> = {
-      S3_ENDPOINT: 'http://localhost:9000',
+      S3_ENDPOINT: 'https://example-project.storage.supabase.co/storage/v1/s3',
       S3_REGION: 'us-east-1',
       S3_BUCKET: 'hangr-media',
-      S3_ACCESS_KEY: 'minioadmin',
-      S3_SECRET_KEY: 'minioadmin',
+      S3_ACCESS_KEY: 'test-access-key',
+      S3_SECRET_KEY: 'test-secret-key',
       S3_FORCE_PATH_STYLE: true,
     };
 
@@ -30,6 +30,20 @@ describe('S3Service', () => {
     } as unknown as ConfigService<EnvConfig, true>;
 
     service = new S3Service(configService);
+  });
+
+  it('configures S3Client with WHEN_REQUIRED checksum calculation and validation', async () => {
+    const client = (service as unknown as {
+      s3Client: {
+        config: {
+          requestChecksumCalculation?: () => Promise<string>;
+          responseChecksumValidation?: () => Promise<string>;
+        };
+      };
+    }).s3Client;
+
+    await expect(client.config.requestChecksumCalculation?.()).resolves.toBe('WHEN_REQUIRED');
+    await expect(client.config.responseChecksumValidation?.()).resolves.toBe('WHEN_REQUIRED');
   });
 
   it('generates namespaced keys for clothes and photos', () => {
@@ -48,7 +62,7 @@ describe('S3Service', () => {
       size: 2048,
     });
 
-    expect(result.uploadUrl).toBe('https://minio.local/presigned-url');
+    expect(result.uploadUrl).toBe('https://storage.example.com/presigned-url');
     expect(result.key).toMatch(/^users\/user-abc\/clothes\/[0-9a-f-]+\.png$/);
 
     expect(mockGetSignedUrl).toHaveBeenCalledTimes(1);
