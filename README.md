@@ -41,8 +41,31 @@ flowchart LR
 
 2. **Configure environment variables**
 
-   ```bash
-   cp .env.example .env
+   Create a `.env` file in the repository root:
+
+   ```env
+   NODE_ENV=development
+   PORT=4000
+
+   DATABASE_URL=postgresql://hangr:hangr@127.0.0.1:5432/hangr?schema=public
+   REDIS_URL=redis://127.0.0.1:6379
+
+   S3_ENDPOINT=https://<project-ref>.storage.supabase.co/storage/v1/s3
+   S3_REGION=<region-from-supabase-dashboard>
+   S3_BUCKET=hangr-media
+   S3_ACCESS_KEY=<your-s3-access-key>
+   S3_SECRET_KEY=<your-s3-secret-key>
+   S3_FORCE_PATH_STYLE=true
+
+   GOOGLE_CLIENT_ID=<your-google-client-id>
+   GOOGLE_CLIENT_SECRET=<your-google-client-secret>
+   GOOGLE_CALLBACK_URL=http://127.0.0.1:4000/api/v1/auth/google/callback
+
+   JWT_SECRET=<replace-with-a-long-random-secret-at-least-16-chars>
+
+   WEB_URL=http://127.0.0.1:3000
+   API_URL=http://127.0.0.1:4000
+   COOKIE_DOMAIN=
    ```
 
    Also create `apps/web/.env.local` so Next.js loads `NEXT_PUBLIC_API_URL`:
@@ -50,8 +73,6 @@ flowchart LR
    ```env
    NEXT_PUBLIC_API_URL=http://127.0.0.1:4000
    ```
-
-   Update `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `JWT_SECRET`, and your S3-compatible storage credentials in `.env`.
 
 3. **Configure Object Storage (Supabase Storage or any S3-compatible provider)**
 
@@ -117,7 +138,6 @@ hangr/
 ├── .github/workflows/
 │   └── ci.yml               # Lint, typecheck, test, and build CI
 ├── docker-compose.yml       # Postgres and Redis
-├── .env.example             # Environment variable template
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json
 └── turbo.json
