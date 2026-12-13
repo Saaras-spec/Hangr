@@ -17,6 +17,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
+    const safePath = request.originalUrl.split('?')[0];
+    const isProd = process.env.NODE_ENV === 'production';
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message: string | string[] = 'Internal server error';
@@ -25,7 +27,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       const exceptionResponse = exception.getResponse();
-      if (typeof exceptionResponse === 'string') {
+      if (isProd && status >= 500) {
+        this.logger.error(`HTTP ${status} on ${request.method} ${safePath}: ${exception.message}`);
+      } else if (typeof exceptionResponse === 'string') {
         message = exceptionResponse;
         error = exception.name;
       } else if (typeof exceptionResponse === 'object' && exceptionResponse !== null) {
@@ -38,9 +42,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
         error = typeof body.error === 'string' ? body.error : exception.name;
       }
     } else if (exception instanceof Error) {
-      this.logger.error(`Unhandled error on ${request.method} ${request.url}: ${exception.message}`, exception.stack);
+      this.logger.error(`Unhandled error on ${request.method} ${safePath}: ${exception.message}`);
     } else {
-      this.logger.error(`Unknown exception on ${request.method} ${request.url}`);
+      this.logger.error(`Unknown exception on ${request.method} ${safePath}`);
     }
 
     const payload: ApiErrorResponse = {
@@ -48,7 +52,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message,
       error,
       timestamp: new Date().toISOString(),
-      path: request.url,
+      path: safePath,
     };
 
     response.status(status).json(payload);

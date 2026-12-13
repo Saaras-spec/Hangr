@@ -8,10 +8,11 @@ export class RequestLoggerMiddleware implements NestMiddleware {
   use(req: Request, res: Response, next: NextFunction): void {
     const start = Date.now();
     const { method, originalUrl } = req;
+    const safePath = originalUrl.split('?')[0];
 
     res.on('finish', () => {
       const durationMs = Date.now() - start;
-      this.logger.log(`${method} ${originalUrl} ${res.statusCode} ${durationMs}ms`);
+      this.logger.log(`${method} ${safePath} ${res.statusCode} ${durationMs}ms`);
     });
 
     next();
