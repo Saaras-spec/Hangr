@@ -12,24 +12,25 @@ import {
 } from './auth.constants';
 import { AuthService } from './auth.service';
 import { type AuthenticatedUser, CurrentUser } from './decorators/current-user.decorator';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { Public } from './decorators/public.decorator';
 
 @Controller('auth')
+@Throttle({ default: { limit: 20, ttl: 60000 } })
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly configService: ConfigService<EnvConfig, true>,
   ) {}
 
+  @Public()
   @Get('google')
-  @Throttle({ default: { limit: 20, ttl: 60000 } })
   @UseGuards(AuthGuard('google'))
   googleLogin(): void {
     // Passport redirects to Google OAuth consent screen
   }
 
+  @Public()
   @Get('google/callback')
-  @Throttle({ default: { limit: 20, ttl: 60000 } })
   @UseGuards(AuthGuard('google'))
   googleCallback(
     @Req() req: Request & { user: AuthenticatedUser },
@@ -47,7 +48,6 @@ export class AuthController {
   }
 
   @Get('me')
-  @UseGuards(JwtAuthGuard)
   me(@CurrentUser() user: AuthenticatedUser): UserDto {
     return user;
   }

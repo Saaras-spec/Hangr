@@ -33,11 +33,11 @@ describe('validateEnv', () => {
     expect(() => validateEnv(incomplete)).toThrow(/DATABASE_URL/);
   });
 
-  it('throws when JWT_SECRET is too short', () => {
+  it('throws when JWT_SECRET is shorter than 32 characters', () => {
     expect(() =>
       validateEnv({
         ...validEnv,
-        JWT_SECRET: 'short',
+        JWT_SECRET: 'a'.repeat(31),
       }),
     ).toThrow(/JWT_SECRET/);
   });

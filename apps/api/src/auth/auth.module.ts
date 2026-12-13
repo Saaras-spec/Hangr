@@ -17,7 +17,10 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       inject: [ConfigService],
       useFactory: (configService: ConfigService<EnvConfig, true>) => ({
         secret: configService.get('JWT_SECRET', { infer: true }),
-        signOptions: { expiresIn: JWT_EXPIRY_SECONDS },
+        signOptions: {
+          expiresIn: JWT_EXPIRY_SECONDS,
+          algorithm: 'HS256',
+        },
       }),
     }),
   ],
