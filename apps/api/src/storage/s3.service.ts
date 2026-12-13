@@ -3,6 +3,7 @@ import {
   DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
@@ -93,6 +94,84 @@ export class S3Service {
       Key: key,
     });
     return getSignedUrl(this.s3Client, command, { expiresIn: 600 });
+  }
+
+  private detectImageMimeFromMagicBytes(bytes: Uint8Array): AllowedImageMimeType | null {
+    if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+      return 'image/jpeg';
+    }
+    if (
+      bytes.length >= 8 &&
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a
+    ) {
+      return 'image/png';
+    }
+    if (
+      bytes.length >= 12 &&
+      bytes[0] === 0x52 &&
+      bytes[1] === 0x49 &&
+      bytes[2] === 0x46 &&
+      bytes[3] === 0x46 &&
+      bytes[8] === 0x57 &&
+      bytes[9] === 0x45 &&
+      bytes[10] === 0x42 &&
+      bytes[11] === 0x50
+    ) {
+      return 'image/webp';
+    }
+    return null;
+  }
+
+  async verifyUploadedImage(key: string): Promise<void> {
+    let headResult;
+    try {
+      headResult = await this.s3Client.send(
+        new HeadObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+        }),
+      );
+    } catch {
+      throw new BadRequestException('Uploaded object not found in storage');
+    }
+
+    const size = headResult.ContentLength ?? 0;
+    const contentType = headResult.ContentType ?? '';
+
+    if (size <= 0 || size > MAX_IMAGE_SIZE_BYTES) {
+      await this.deleteObject(key).catch(() => undefined);
+      throw new BadRequestException(
+        `Uploaded file size must be between 1 and ${MAX_IMAGE_SIZE_BYTES} bytes`,
+      );
+    }
+
+    if (!ALLOWED_IMAGE_MIME_TYPES.includes(contentType as AllowedImageMimeType)) {
+      await this.deleteObject(key).catch(() => undefined);
+      throw new BadRequestException(`Unsupported uploaded contentType "${contentType}"`);
+    }
+
+    const rangeResult = await this.s3Client.send(
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Range: 'bytes=0-15',
+      }),
+    );
+
+    const bytes = rangeResult.Body ? await rangeResult.Body.transformToByteArray() : new Uint8Array();
+    const detectedMime = this.detectImageMimeFromMagicBytes(bytes);
+
+    if (!detectedMime || detectedMime !== contentType) {
+      await this.deleteObject(key).catch(() => undefined);
+      throw new BadRequestException('Uploaded file content does not match an allowed image format');
+    }
   }
 
   async deleteObject(key: string): Promise<void> {

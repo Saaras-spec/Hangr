@@ -27,9 +27,6 @@ export class WardrobeService {
 
     return {
       id: item.id,
-      userId: item.userId,
-      originalKey: item.originalKey,
-      cutoutKey: item.cutoutKey,
       imageUrl,
       cutoutUrl,
       category: item.category,
@@ -55,9 +52,11 @@ export class WardrobeService {
 
   async createItem(userId: string, input: CreateClothingItemInput): Promise<ClothingItemDto> {
     const expectedPrefix = `users/${userId}/clothes/`;
-    if (!input.key.startsWith(expectedPrefix)) {
+    if (!input.key.startsWith(expectedPrefix) || input.key.includes('..')) {
       throw new ForbiddenException('Storage key does not belong to the authenticated user');
     }
+
+    await this.s3Service.verifyUploadedImage(input.key);
 
     const item = await this.prisma.client.clothingItem.create({
       data: {

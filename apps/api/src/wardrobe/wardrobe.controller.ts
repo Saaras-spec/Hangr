@@ -2,6 +2,7 @@ import {
   type ClothingItemDto,
   type CreateClothingItemInput,
   CreateClothingItemSchema,
+  IdParamSchema,
   type ListWardrobeQuery,
   ListWardrobeQuerySchema,
   type PaginatedWardrobeResponse,
@@ -63,7 +64,7 @@ export class WardrobeController {
   @Get('items/:id')
   async getItem(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
   ): Promise<ClothingItemDto> {
     return this.wardrobeService.getItem(user.id, id);
   }
@@ -71,7 +72,7 @@ export class WardrobeController {
   @Patch('items/:id')
   async updateItem(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
     @Body(new ZodValidationPipe(UpdateClothingItemSchema)) body: UpdateClothingItemInput,
   ): Promise<ClothingItemDto> {
     return this.wardrobeService.updateItem(user.id, id, body);
@@ -81,7 +82,7 @@ export class WardrobeController {
   @HttpCode(HttpStatus.OK)
   async deleteItem(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', new ZodValidationPipe(IdParamSchema)) id: string,
   ): Promise<{ deleted: true }> {
     return this.wardrobeService.deleteItem(user.id, id);
   }

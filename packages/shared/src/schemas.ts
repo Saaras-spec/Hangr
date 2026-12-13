@@ -23,14 +23,18 @@ export const AllowedImageMimeTypeSchema = z.enum(ALLOWED_IMAGE_MIME_TYPES);
 export const UploadKindSchema = z.enum(['clothes', 'photos']);
 export type UploadKind = z.infer<typeof UploadKindSchema>;
 
-export const RequestUploadUrlSchema = z.object({
-  contentType: AllowedImageMimeTypeSchema,
-  size: z
-    .number()
-    .int()
-    .positive('File size must be greater than 0')
-    .max(MAX_IMAGE_SIZE_BYTES, 'File size must not exceed 10 MB'),
-});
+export const IdParamSchema = z.string().trim().min(1, 'ID is required').max(64);
+
+export const RequestUploadUrlSchema = z
+  .object({
+    contentType: AllowedImageMimeTypeSchema,
+    size: z
+      .number()
+      .int()
+      .positive('File size must be greater than 0')
+      .max(MAX_IMAGE_SIZE_BYTES, 'File size must not exceed 10 MB'),
+  })
+  .strict();
 export type RequestUploadUrlInput = z.infer<typeof RequestUploadUrlSchema>;
 
 export const UploadUrlResponseSchema = z.object({
@@ -39,30 +43,36 @@ export const UploadUrlResponseSchema = z.object({
 });
 export type UploadUrlResponse = z.infer<typeof UploadUrlResponseSchema>;
 
-export const CreateClothingItemSchema = z.object({
-  key: z.string().min(1, 'Storage key is required'),
-});
+export const CreateClothingItemSchema = z
+  .object({
+    key: z.string().min(1, 'Storage key is required').max(512),
+  })
+  .strict();
 export type CreateClothingItemInput = z.infer<typeof CreateClothingItemSchema>;
 
-export const UpdateClothingItemSchema = z.object({
-  category: ClothingCategorySchema.nullable().optional(),
-  colors: z.array(z.string().trim().min(1)).max(20).optional(),
-  pattern: z.string().trim().min(1).max(100).nullable().optional(),
-  seasons: z.array(SeasonSchema).max(4).optional(),
-  tags: z.array(z.string().trim().min(1).max(50)).max(30).optional(),
-});
+export const UpdateClothingItemSchema = z
+  .object({
+    category: ClothingCategorySchema.nullable().optional(),
+    colors: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
+    pattern: z.string().trim().min(1).max(100).nullable().optional(),
+    seasons: z.array(SeasonSchema).max(4).optional(),
+    tags: z.array(z.string().trim().min(1).max(50)).max(30).optional(),
+  })
+  .strict();
 export type UpdateClothingItemInput = z.infer<typeof UpdateClothingItemSchema>;
 
-export const ListWardrobeQuerySchema = z.object({
-  category: ClothingCategorySchema.optional(),
-  cursor: z.string().min(1).optional(),
-  limit: z.coerce
-    .number()
-    .int()
-    .positive()
-    .max(MAX_WARDROBE_LIMIT)
-    .default(DEFAULT_WARDROBE_LIMIT),
-});
+export const ListWardrobeQuerySchema = z
+  .object({
+    category: ClothingCategorySchema.optional(),
+    cursor: z.string().min(1).max(64).optional(),
+    limit: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(MAX_WARDROBE_LIMIT)
+      .default(DEFAULT_WARDROBE_LIMIT),
+  })
+  .strict();
 export type ListWardrobeQuery = z.infer<typeof ListWardrobeQuerySchema>;
 
 export const UserDtoSchema = z.object({
@@ -76,9 +86,6 @@ export type UserDto = z.infer<typeof UserDtoSchema>;
 
 export const ClothingItemDtoSchema = z.object({
   id: z.string(),
-  userId: z.string(),
-  originalKey: z.string(),
-  cutoutKey: z.string().nullable(),
   imageUrl: z.string().url(),
   cutoutUrl: z.string().url().nullable(),
   category: ClothingCategorySchema.nullable(),
