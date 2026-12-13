@@ -17,7 +17,7 @@ const contentSecurityPolicy = [
   "font-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  `form-action 'self' ${apiOrigin} https://accounts.google.com`,
   "frame-ancestors 'none'",
 ].join('; ');
 
