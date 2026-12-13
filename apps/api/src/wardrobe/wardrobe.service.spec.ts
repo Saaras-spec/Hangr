@@ -18,6 +18,7 @@ describe('WardrobeService', () => {
   const mockS3Service = {
     createPresignedUploadUrl: vi.fn(),
     createPresignedDownloadUrl: vi.fn(),
+    verifyUploadedImage: vi.fn(),
     deleteObject: vi.fn(),
   };
 
@@ -25,7 +26,8 @@ describe('WardrobeService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockS3Service.createPresignedDownloadUrl.mockResolvedValue('https://minio.local/download');
+    mockS3Service.createPresignedDownloadUrl.mockResolvedValue('https://storage.example.com/download');
+    mockS3Service.verifyUploadedImage.mockResolvedValue(undefined);
     service = new WardrobeService(
       { client: mockPrismaClient } as unknown as PrismaService,
       mockS3Service as unknown as S3Service,
@@ -38,6 +40,33 @@ describe('WardrobeService', () => {
     ).rejects.toThrow(ForbiddenException);
 
     expect(mockPrismaClient.clothingItem.create).not.toHaveBeenCalled();
+  });
+
+  it('does not expose userId or raw storage keys in returned DTO', async () => {
+    const now = new Date();
+    mockPrismaClient.clothingItem.create.mockResolvedValue({
+      id: 'item-1',
+      userId: 'user-a',
+      originalKey: 'users/user-a/clothes/1.jpg',
+      cutoutKey: 'users/user-a/clothes/1-cutout.png',
+      category: 'TOP',
+      colors: [],
+      pattern: null,
+      seasons: [],
+      tags: [],
+      status: 'PENDING',
+      timesWorn: 0,
+      lastWornAt: null,
+      createdAt: now,
+    });
+
+    const dto = await service.createItem('user-a', { key: 'users/user-a/clothes/1.jpg' });
+    expect(dto).not.toHaveProperty('userId');
+    expect(dto).not.toHaveProperty('originalKey');
+    expect(dto).not.toHaveProperty('cutoutKey');
+    expect(dto).not.toHaveProperty('key');
+    expect(dto.imageUrl).toBe('https://storage.example.com/download');
+    expect(dto.cutoutUrl).toBe('https://storage.example.com/download');
   });
 
   it('prevents user B from reading user A item', async () => {

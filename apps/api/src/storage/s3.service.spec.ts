@@ -110,4 +110,56 @@ describe('S3Service', () => {
       }),
     ).rejects.toThrow(BadRequestException);
   });
+
+  it('rejects and deletes uploaded object when content type, size, or magic bytes are invalid', async () => {
+    const sendSpy = vi.spyOn(
+      (service as unknown as { s3Client: { send: (cmd: unknown) => Promise<unknown> } }).s3Client,
+      'send',
+    );
+
+    // Case 1: oversized object
+    sendSpy.mockResolvedValueOnce({
+      ContentLength: MAX_IMAGE_SIZE_BYTES + 10,
+      ContentType: 'image/jpeg',
+    });
+    sendSpy.mockResolvedValueOnce({}); // DeleteObjectCommand
+    await expect(service.verifyUploadedImage('users/u1/clothes/bad.jpg')).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(sendSpy).toHaveBeenCalledTimes(2);
+
+    vi.clearAllMocks();
+
+    // Case 2: wrong magic bytes (e.g. plain text disguised as image/jpeg)
+    sendSpy.mockResolvedValueOnce({
+      ContentLength: 100,
+      ContentType: 'image/jpeg',
+    });
+    sendSpy.mockResolvedValueOnce({
+      Body: {
+        transformToByteArray: async () => new Uint8Array([0x3c, 0x73, 0x63, 0x72, 0x69, 0x70, 0x74]),
+      },
+    });
+    sendSpy.mockResolvedValueOnce({}); // DeleteObjectCommand
+    await expect(service.verifyUploadedImage('users/u1/clothes/fake.jpg')).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(sendSpy).toHaveBeenCalledTimes(3);
+
+    vi.clearAllMocks();
+
+    // Case 3: valid PNG magic bytes
+    sendSpy.mockResolvedValueOnce({
+      ContentLength: 1024,
+      ContentType: 'image/png',
+    });
+    sendSpy.mockResolvedValueOnce({
+      Body: {
+        transformToByteArray: async () =>
+          new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]),
+      },
+    });
+    await expect(service.verifyUploadedImage('users/u1/clothes/ok.png')).resolves.toBeUndefined();
+    expect(sendSpy).toHaveBeenCalledTimes(2);
+  });
 });
